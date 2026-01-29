@@ -1,0 +1,6 @@
+@LibraryProjectManagement_HostAddress = http://localhost:5068
+
+GET {{LibraryProjectManagement_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
