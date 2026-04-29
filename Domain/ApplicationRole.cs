@@ -10,6 +10,6 @@ namespace Domain
 {
     public class ApplicationRole : IdentityRole
     {
-        public string Description { get; set; }
+        public string? Description { get; set; }
     }
 }

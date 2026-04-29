@@ -6,8 +6,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using QuestPDF.Infrastructure;
+using System.ComponentModel;
 using System.Text;
-
+QuestPDF.Settings.License = LicenseType.Community;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -16,6 +18,17 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     )
 );
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAngular",
+        policy =>
+        {
+            policy
+                .WithOrigins("http://localhost:4200")
+                .AllowAnyHeader()
+                .AllowAnyMethod();
+        });
+});
 
 // Identity
 
@@ -72,12 +85,11 @@ builder.Services.AddAuthorization(options =>
     }
 });
 
-// Controllers
 
 builder.Services.AddControllers();
-
 var app = builder.Build();
 
+app.UseCors("AllowAngular");
 
 app.UseHttpsRedirection();
 
@@ -95,3 +107,4 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.Run();
+

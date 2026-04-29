@@ -48,8 +48,11 @@ namespace Domain.Authorization
         {
             public const string View = "Loans.View";
             public const string Create = "Loans.Create";
+            public const string Edit = "Loans.Edit";
             public const string Return = "Loans.Return";
+
         }
+
 
         public static class Reports
         {

@@ -23,7 +23,6 @@ namespace LibraryProjectManagement.Controllers
             _roleManager = roleManager;
         }
 
-        // 1️⃣ Get All Users
         [HttpGet]
         ////[Authorize(Policy = Permissions.Users.View)]
 
@@ -49,34 +48,40 @@ namespace LibraryProjectManagement.Controllers
             return Ok(result);
         }
 
-        // 2️⃣ Create User
-        [HttpPost("create")]
-        public async Task<IActionResult> Create(CreateUserRequest model)
-        {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
 
-            if (await _userManager.FindByNameAsync(model.UserName) != null)
-                return BadRequest("Username already exists");
+       [HttpPost("create")]
+public async Task<IActionResult> Create([FromBody] CreateUserRequest model)
+{
+    if (!ModelState.IsValid)
+        return BadRequest(ModelState);
 
-            var user = new ApplicationUser
-            {
-                UserName = model.UserName,
-                FullName = model.FullName,
-                Email = model.Email,
-                IsActive = true
-            };
+    if (await _userManager.FindByNameAsync(model.UserName) != null)
+        return BadRequest(new { errors = new[] { "Username already exists" } });
 
-            var result = await _userManager.CreateAsync(user, model.Password);
+    var user = new ApplicationUser
+    {
+        UserName = model.UserName,
+        FullName = model.FullName,
+        Email = model.Email,
+        IsActive = true
+    };
 
-            if (!result.Succeeded)
-                return BadRequest(result.Errors);
+    var result = await _userManager.CreateAsync(user, model.Password);
+    if (!result.Succeeded)
+        return BadRequest(new { errors = result.Errors.Select(e => e.Description) });
 
-            return Ok("User created successfully");
-        }
+    // ✅ إضافة Role افتراضي
+    if (await _roleManager.RoleExistsAsync("User"))
+    {
+        await _userManager.AddToRoleAsync(user, "User");
+    }
+
+    return Ok();
+}
 
 
-        // 4️⃣ Activate / Deactivate
+
+        
         [HttpPatch("{id}/toggle-active")]
         [Authorize(Policy = Permissions.Users.ToggleActive)]
         public async Task<IActionResult> ToggleActive(string id)
@@ -95,7 +100,7 @@ namespace LibraryProjectManagement.Controllers
             });
         }
 
-        // 5️⃣ Assign Roles to User
+        
         [HttpPost("{id}/roles")]
         [Authorize(Policy = Permissions.UserRoles.Manage)]
         public async Task<IActionResult> AssignRoles(string id, List<string> roles)
@@ -132,5 +137,32 @@ namespace LibraryProjectManagement.Controllers
             await _userManager.UpdateAsync(user);
             return Ok("User updated successfully");
         }
+
+        [HttpGet("{id}/roles")]
+        [Authorize(Policy = Permissions.Users.View)]
+        public async Task<IActionResult> GetUserRoles(string id)
+        {
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null) return NotFound();
+
+            var roles = await _userManager.GetRolesAsync(user);
+            return Ok(roles);
+        }
+
+        [HttpPost("{id}/roles")]
+        [Authorize(Policy = Permissions.Users.Edit)]
+        public async Task<IActionResult> UpdateUserRoles(string id, List<string> roles)
+        {
+            var user = await _userManager.FindByIdAsync(id);
+            if (user == null) return NotFound();
+
+            var currentRoles = await _userManager.GetRolesAsync(user);
+
+            await _userManager.RemoveFromRolesAsync(user, currentRoles);
+            await _userManager.AddToRolesAsync(user, roles);
+
+            return Ok("Roles updated");
+        }
+
     }
 }

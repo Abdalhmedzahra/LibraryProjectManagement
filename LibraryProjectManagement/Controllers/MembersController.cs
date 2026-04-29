@@ -1,8 +1,9 @@
 ﻿using Data;
 using Domain;
 using Domain.Authorization;
+
+using Domain.MemberDto;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,30 +37,47 @@ namespace LibraryProjectManagement.Controllers
             return Ok(member);
         }
 
+        
         [HttpPost]
         [Authorize(Policy = Permissions.Members.Create)]
-        public async Task<IActionResult> Create(Member model)
+        public async Task<IActionResult> Create(MemberCreateDto dto)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
 
-            _context.Members.Add(model);
+            var member = new Member
+            {
+                FullName = dto.FullName,
+                Phone = dto.Phone,
+                Email = dto.Email
+            };
+
+            _context.Members.Add(member);
             await _context.SaveChangesAsync();
-            return CreatedAtAction(nameof(GetById), new { id = model.Id }, model);
+
+            return CreatedAtAction(nameof(GetById), new { id = member.Id }, member);
         }
 
+       
         [HttpPut("{id}")]
         [Authorize(Policy = Permissions.Members.Edit)]
-        public async Task<IActionResult> Update(int id, Member model)
+        public async Task<IActionResult> Update(int id, MemberUpdateDto dto)
         {
-            if (id != model.Id) return BadRequest();
+            if (id != dto.Id) return BadRequest("Id mismatch");
             if (!ModelState.IsValid) return BadRequest(ModelState);
 
-            _context.Entry(model).State = EntityState.Modified;
+            var member = await _context.Members.FindAsync(id);
+            if (member == null) return NotFound();
+
+            member.FullName = dto.FullName;
+            member.Phone = dto.Phone;
+            member.Email = dto.Email;
+            member.IsActive = dto.IsActive;
+
             await _context.SaveChangesAsync();
             return NoContent();
         }
 
-        [HttpDelete]
+        [HttpDelete("{id}")]
         [Authorize(Policy = Permissions.Members.Delete)]
         public async Task<IActionResult> Delete(int id)
         {
@@ -67,9 +85,8 @@ namespace LibraryProjectManagement.Controllers
             if (member == null) return NotFound();
 
             member.IsActive = false;
-            _context.Members.Update(member);
             await _context.SaveChangesAsync();
             return NoContent();
         }
     }
-}   
+}

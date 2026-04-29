@@ -22,9 +22,9 @@ namespace Domain
         public string Status { get; set; } = "OnLoan"; // OnLoan, Returned, Late
 
         [ForeignKey(nameof(MemberId))]
-        public Member Member { get; set; }
+        public Member? Member { get; set; }
 
         [ForeignKey(nameof(BookId))]
-        public Book Book { get; set; }
+        public Book? Book { get; set; }
     }
 }

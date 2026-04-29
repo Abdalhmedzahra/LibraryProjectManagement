@@ -2,7 +2,6 @@
 using Domain.Authorization;
 using Domain.RolesDto;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,18 +22,37 @@ namespace LibraryProjectManagement.Controllers
         [HttpGet]
         public IActionResult GetAll()
         {
-            var roles = _roleManager.Roles.ToList()
+            var roles = _roleManager.Roles
                 .Select(r => new RoleDto
                 {
                     Id = r.Id,
-                    Name = r.Name,
+                    Name = r.Name!,
                     Description = r.Description,
-                    PermissionsCount = 0
-                });
+                    PermissionsCount = 0 
+                })
+                .ToList();
 
             return Ok(roles);
         }
 
+        
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(string id)
+        {
+            var role = await _roleManager.FindByIdAsync(id);
+            if (role == null)
+                return NotFound();
+
+            return Ok(new RoleDto
+            {
+                Id = role.Id,
+                Name = role.Name!,
+                Description = role.Description,
+                PermissionsCount = 0
+            });
+        }
+
+       
         [HttpPost]
         [Authorize(Policy = Permissions.Users.Create)]
         public async Task<IActionResult> Create(CreateRoleRequest model)
@@ -51,14 +69,21 @@ namespace LibraryProjectManagement.Controllers
                 Description = model.Description
             };
 
-            await _roleManager.CreateAsync(role);
-            return Ok("Role created successfully");
+            var result = await _roleManager.CreateAsync(role);
+            if (!result.Succeeded)
+                return BadRequest(result.Errors);
+
+            return Ok(new { message = "Role created successfully" });
         }
 
+        
         [HttpPut("{id}")]
         [Authorize(Policy = Permissions.Users.Edit)]
         public async Task<IActionResult> Update(string id, UpdateRoleRequest model)
         {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
             var role = await _roleManager.FindByIdAsync(id);
             if (role == null)
                 return NotFound();
@@ -66,8 +91,12 @@ namespace LibraryProjectManagement.Controllers
             role.Name = model.Name;
             role.Description = model.Description;
 
-            await _roleManager.UpdateAsync(role);
-            return Ok("Role updated successfully");
+            var result = await _roleManager.UpdateAsync(role);
+            if (!result.Succeeded)
+                return BadRequest(result.Errors);
+
+            return Ok(new { message = "Role updated successfully" });
+
         }
     }
 }
